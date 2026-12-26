@@ -8,20 +8,30 @@ A vegetation index combines near-infrared and red reflectance values into a norm
 
 The index module computes NDVI-like values and a thresholded fraction on arrays. The independent change detector pairs valid pixels across consecutive scenes, excludes zero-denominator cases and reports mean difference and count of increases/decreases above its demonstration change threshold.
 
+### Paired-scene vegetation change
+
+The change detector compares aligned valid pixels in adjacent synthetic scenes and excludes zero-denominator observations from the change summary.
+
 ```mermaid
 flowchart TD
-    A["Paired NIR and red grids"]
-    B["Compute vegetation index values"]
-    C["Track valid pixel change"]
-    D["Scene change summary"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    A["Consecutive NIR and red scene pairs"] --> B["Pair corresponding pixels"]
+    B --> C{"Both index denominators nonzero?"}
+    C -->|No| D["Exclude invalid pair"]
+    C -->|Yes| E["Calculate before and after normalized index"]
+    E --> F["Calculate index difference"]
+    F --> G{"Change exceeds positive threshold?"}
+    G -->|Yes| H["Count increase"]
+    G -->|No| I{"Below negative threshold?"}
+    I -->|Yes| J["Count decrease"]
+    I -->|No| K["Retain small change without threshold count"]
+    H --> L["Accumulate valid difference"]
+    J --> L
+    K --> L
+    D --> M{"More pixel pairs?"}
+    L --> M
+    M -->|Yes| B
+    M -->|No| N["Report mean change and valid pixel count"]
 ```
-
-The two branches use the same input. `change_detection.py` contributes its own findings to the report assembled by `scene_analysis.py`, so the results can be inspected side by side.
 
 ## Getting started
 
